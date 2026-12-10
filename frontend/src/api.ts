@@ -21,9 +21,23 @@ export interface Citation {
   content: string;
 }
 
+export interface CopilotHighlight {
+  label: string;
+  value: string;
+  tone?: 'navy' | 'teal' | 'amber' | 'danger';
+}
+
+export interface CopilotTable {
+  title: string;
+  columns: string[];
+  rows: string[][];
+}
+
 export interface CopilotResponse {
   copilot: string;
   answer: string;
+  highlights?: CopilotHighlight[];
+  tables?: CopilotTable[];
   tools_called: string[];
   citations: Citation[];
   llm_mode: string;

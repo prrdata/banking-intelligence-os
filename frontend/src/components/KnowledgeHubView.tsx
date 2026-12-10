@@ -34,17 +34,15 @@ export function KnowledgeHubView() {
   }
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-      <div className="xl:col-span-8 space-y-5">
-        {/* Hybrid Search Bar */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-white">Enterprise Hybrid RAG Knowledge Search</h2>
-              <p className="text-xs text-slate-400">
-                BM25 Lexical + Semantic Vector + Reciprocal Rank Fusion (RRF) with Strict Regulatory Citations & Refusal Gate
-              </p>
-            </div>
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <div className="xl:col-span-8 space-y-6">
+        {/* Hybrid Search Box */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_4px_rgba(15,41,66,0.04)] space-y-3.5">
+          <div>
+            <h2 className="text-[16px] font-semibold text-[#0F2942]">Enterprise Hybrid RAG Knowledge Search</h2>
+            <p className="text-[12.5px] text-slate-500 mt-0.5">
+              BM25 Lexical + Semantic Vector + Reciprocal Rank Fusion (RRF) with Strict CBUAE Citations & Compliance Refusal
+            </p>
           </div>
 
           <form
@@ -52,18 +50,18 @@ export function KnowledgeHubView() {
               e.preventDefault();
               runSearch(query, category);
             }}
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap gap-2.5"
           >
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search CBUAE circulars, SOPs, product guides, incentive rules..."
-              className="flex-1 min-w-[240px] rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+              className="flex-1 min-w-[240px] rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-[13.5px] text-[#0F2942] focus:outline-none focus:bg-white focus:border-[#0D7C66] focus:ring-2 focus:ring-[#0D7C66]/15"
             />
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-slate-200"
+              className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[13px] text-[#0F2942]"
             >
               <option value="">All Categories</option>
               <option value="Regulatory Policy">Regulatory Policy</option>
@@ -75,7 +73,7 @@ export function KnowledgeHubView() {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-[#173A5C] text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Search className="w-4 h-4" />
               Search
@@ -90,7 +88,7 @@ export function KnowledgeHubView() {
                   setQuery(sq);
                   runSearch(sq, category);
                 }}
-                className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer"
+                className="text-[12px] px-3 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/80 cursor-pointer transition"
               >
                 {sq}
               </button>
@@ -100,46 +98,46 @@ export function KnowledgeHubView() {
 
         {/* Grounded Answer & Citations */}
         {result && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_4px_rgba(15,41,66,0.04)] space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">
                 Grounded Policy Answer
               </span>
               {result.grounded ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full bg-emerald-50 text-[#0D7C66] border border-emerald-200">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Grounded ({result.citations.length} Citations)
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full bg-rose-50 text-[#BE123C] border border-rose-200">
                   <ShieldOff className="w-3.5 h-3.5" /> Compliance Refusal (No Authoritative Source)
                 </span>
               )}
             </div>
 
-            <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 text-xs leading-relaxed text-slate-200 whitespace-pre-wrap">
+            <div className="p-4 rounded-xl bg-[#FAFBFD] border border-slate-200/80 text-[13.5px] leading-[1.65] text-slate-700 whitespace-pre-wrap">
               {result.answer}
             </div>
 
             {result.citations.length > 0 && (
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <h4 className="text-[12px] font-semibold uppercase tracking-wider text-[#9A6B16] flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" /> Retrieved Source Clauses (BM25 + Semantic RRF)
                 </h4>
                 {result.citations.map((c: any) => (
-                  <div key={c.chunk_id} className="p-4 rounded-lg bg-slate-950/80 border border-slate-800 space-y-2">
+                  <div key={c.chunk_id} className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-semibold text-white">
-                        <span className="text-amber-300 mr-1.5">{c.citation_tag}</span>
+                      <div className="text-[13.5px] font-semibold text-[#0F2942]">
+                        <span className="text-[#9A6B16] mr-1.5">{c.citation_tag}</span>
                         {c.title}
                       </div>
-                      <div className="flex gap-2 text-[10px] text-slate-400">
-                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">RRF {c.rrf_score}</span>
-                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">BM25 {c.bm25_score}</span>
-                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Sem {c.semantic_score}</span>
+                      <div className="flex gap-1.5 text-[11px] text-slate-500 num">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100">RRF {c.rrf_score}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100">BM25 {c.bm25_score}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100">Sem {c.semantic_score}</span>
                       </div>
                     </div>
-                    <p className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">{c.content}</p>
-                    <div className="text-[10px] text-slate-500">
+                    <p className="text-[13px] text-slate-600 whitespace-pre-wrap leading-relaxed">{c.content}</p>
+                    <div className="text-[11.5px] text-slate-400">
                       Category: {c.category} · Effective: {c.effective_date} · Source: {c.source_file}
                     </div>
                   </div>
@@ -150,21 +148,21 @@ export function KnowledgeHubView() {
         )}
       </div>
 
-      {/* Indexed Policy Library Sidebar */}
-      <div className="xl:col-span-4 rounded-xl border border-slate-800 bg-slate-900/90 p-4 space-y-3 h-fit">
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-          <FileText className="w-4 h-4 text-emerald-400" />
-          <h3 className="text-sm font-semibold text-white">Indexed Bank Policies & Circulars ({docs.length})</h3>
+      {/* Policy Library Sidebar */}
+      <div className="xl:col-span-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_4px_rgba(15,41,66,0.04)] space-y-3.5 h-fit">
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <FileText className="w-4 h-4 text-[#0D7C66]" />
+          <h3 className="text-[14.5px] font-semibold text-[#0F2942]">Indexed Bank Policies ({docs.length})</h3>
         </div>
         <div className="space-y-2.5">
           {docs.map((d) => (
-            <div key={d.doc_id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-1">
+            <div key={d.doc_id} className="p-3.5 rounded-xl bg-[#FAFBFD] border border-slate-200/80 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-300">{d.doc_id}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">{d.category}</span>
+                <span className="text-[11.5px] font-semibold text-[#9A6B16]">{d.doc_id}</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">{d.category}</span>
               </div>
-              <div className="text-xs font-medium text-white">{d.title}</div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[13px] font-medium text-[#0F2942]">{d.title}</div>
+              <div className="text-[11.5px] text-slate-400">
                 Effective {d.effective_date} · {d.sections.length} indexed clauses
               </div>
             </div>

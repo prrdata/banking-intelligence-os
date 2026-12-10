@@ -95,15 +95,19 @@ def test_executive_copilot_answers_exact_customer_base_and_refuses_unrelated_wit
     assert "Recommended Management Action Plan" not in d1["answer"]
     assert "get_portfolio_breakdown(dim=segment)" in d1["tools_called"]
 
-    # Segment-wise customer base
+    # Segment-wise customer base returns crisp summary + structured KPI highlights + table
     r2 = client.post(
         "/api/copilot/executive",
         json={"prompt": "what is the total customer segment wise base"},
     )
     assert r2.status_code == 200
     d2 = r2.json()
-    assert "Mass Salaried" in d2["answer"]
-    assert "Priority" in d2["answer"]
+    assert "2,500" in d2["answer"]
+    assert len(d2["highlights"]) >= 2
+    assert len(d2["tables"]) == 1
+    row_labels = [row[0] for row in d2["tables"][0]["rows"]]
+    assert "Mass Salaried" in row_labels
+    assert "Priority" in row_labels
     assert "Recommended Management Action Plan" not in d2["answer"]
 
     # Out-of-scope question must clarify cleanly instead of dumping unrelated balance decline report
