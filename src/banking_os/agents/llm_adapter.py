@@ -28,6 +28,8 @@ class LLMAdapter:
             return f"gemini:{settings.gemini_model}"
         if pref in ("auto", "openai") and settings.openai_api_key:
             return f"openai:{settings.openai_model}"
+        if pref in ("auto", "ollama") and settings.ollama_model:
+            return f"ollama:{settings.ollama_model}"
         return "deterministic_offline"
 
     def synthesize(
@@ -72,8 +74,9 @@ class LLMAdapter:
             try:
                 import httpx
 
+                base = settings.openai_base_url.rstrip("/")
                 resp = httpx.post(
-                    "https://api.openai.com/v1/chat/completions",
+                    f"{base}/chat/completions",
                     headers={"Authorization": f"Bearer {settings.openai_api_key}"},
                     json={
                         "model": settings.openai_model,
@@ -87,6 +90,30 @@ class LLMAdapter:
                 )
                 resp.raise_for_status()
                 text = resp.json()["choices"][0]["message"]["content"]
+                if text:
+                    return text.strip(), mode
+            except Exception:
+                return fallback_response, "deterministic_fallback_on_error"
+
+        if mode.startswith("ollama:"):
+            try:
+                import httpx
+
+                base = settings.ollama_base_url.rstrip("/")
+                resp = httpx.post(
+                    f"{base}/api/chat",
+                    json={
+                        "model": settings.ollama_model,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": full_prompt},
+                        ],
+                        "stream": False,
+                    },
+                    timeout=30.0,
+                )
+                resp.raise_for_status()
+                text = resp.json().get("message", {}).get("content", "")
                 if text:
                     return text.strip(), mode
             except Exception:

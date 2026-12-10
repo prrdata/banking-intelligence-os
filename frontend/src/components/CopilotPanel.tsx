@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Wrench, BookOpen, Clock } from 'lucide-react';
 import type { CopilotResponse } from '../api';
 
@@ -16,6 +16,57 @@ interface ChatMessage {
   meta?: CopilotResponse;
 }
 
+function renderInlineFormatting(line: string) {
+  // Split **bold** and *italic* cleanly without raw markdown symbols
+  const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={i} className="italic text-slate-300">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function FormattedMarkdown({ text }: { text: string }) {
+  const lines = text.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trimEnd();
+        if (!line.trim()) return <div key={idx} className="h-1" />;
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="text-xs font-bold text-emerald-300 tracking-wide pt-1">
+              {line.slice(4)}
+            </h4>
+          );
+        }
+        if (line.trimStart().startsWith('- ')) {
+          const indent = rawLine.startsWith('  ') ? 'pl-4' : 'pl-1';
+          return (
+            <div key={idx} className={`flex gap-1.5 ${indent}`}>
+              <span className="text-emerald-400 select-none">•</span>
+              <div className="flex-1">{renderInlineFormatting(line.trimStart().slice(2))}</div>
+            </div>
+          );
+        }
+        return <div key={idx}>{renderInlineFormatting(line)}</div>;
+      })}
+    </div>
+  );
+}
+
 export function CopilotPanel({
   title,
   subtitle,
@@ -26,6 +77,11 @@ export function CopilotPanel({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
   async function submit(promptText: string) {
     const trimmed = promptText.trim();
@@ -67,7 +123,7 @@ export function CopilotPanel({
         {messages.length === 0 && (
           <div className="space-y-3">
             <p className="text-xs text-slate-400">
-              Try a real-world banking question — every answer invokes vetted SQL/ML tools & CBUAE policy citations:
+              Ask any portfolio, customer count, segment, churn, NBO, or CBUAE policy question:
             </p>
             <div className="flex flex-wrap gap-2">
               {starterPrompts.map((p) => (
@@ -86,18 +142,22 @@ export function CopilotPanel({
         {messages.map((m, idx) => (
           <div
             key={idx}
-            className={`rounded-lg p-3 text-xs leading-relaxed ${
+            className={`rounded-lg p-3.5 text-xs leading-relaxed ${
               m.role === 'user'
                 ? 'bg-emerald-950/60 border border-emerald-800/60 text-emerald-100 ml-8'
-                : 'bg-slate-950/80 border border-slate-800 text-slate-200 mr-2'
+                : 'bg-slate-950/90 border border-slate-800 text-slate-200 mr-1'
             }`}
           >
-            <div className="whitespace-pre-wrap font-sans">{m.text}</div>
+            {m.role === 'user' ? (
+              <div>{m.text}</div>
+            ) : (
+              <FormattedMarkdown text={m.text} />
+            )}
             {m.meta && (
               <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-sky-300">
                   <Wrench className="w-3 h-3" />
-                  {m.meta.tools_called.join(' · ')}
+                  {m.meta.tools_called.length ? m.meta.tools_called.join(' · ') : 'clarification'}
                 </span>
                 {m.meta.citations.length > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 border border-amber-800/60 text-amber-300">
@@ -119,6 +179,7 @@ export function CopilotPanel({
             Executing RBAC-scoped warehouse tools & verifying policy citations...
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
 
       <form

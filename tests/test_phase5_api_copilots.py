@@ -81,3 +81,37 @@ def test_rm_and_executive_copilots_and_audit_trail() -> None:
     assert len(logs) >= 2
     assert any(l["copilot_type"] == "RM_COPILOT" for l in logs)
     assert any(l["copilot_type"] == "EXECUTIVE_COPILOT" for l in logs)
+
+
+def test_executive_copilot_answers_exact_customer_base_and_refuses_unrelated_without_dumping() -> None:
+    # Exact question: total customer base -> must answer 2,500 directly, NOT dump retention sprint!
+    r1 = client.post(
+        "/api/copilot/executive",
+        json={"prompt": "what is the total customer base"},
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert "2,500" in d1["answer"]
+    assert "Recommended Management Action Plan" not in d1["answer"]
+    assert "get_portfolio_breakdown(dim=segment)" in d1["tools_called"]
+
+    # Segment-wise customer base
+    r2 = client.post(
+        "/api/copilot/executive",
+        json={"prompt": "what is the total customer segment wise base"},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert "Mass Salaried" in d2["answer"]
+    assert "Priority" in d2["answer"]
+    assert "Recommended Management Action Plan" not in d2["answer"]
+
+    # Out-of-scope question must clarify cleanly instead of dumping unrelated balance decline report
+    r3 = client.post(
+        "/api/copilot/executive",
+        json={"prompt": "who won the football match yesterday"},
+    )
+    assert r3.status_code == 200
+    d3 = r3.json()
+    assert "couldn't match" in d3["answer"].lower()
+    assert "Recommended Management Action Plan" not in d3["answer"]

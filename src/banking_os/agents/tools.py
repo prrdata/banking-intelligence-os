@@ -496,3 +496,147 @@ def simulate_retention_action_impact(save_rate_pct: float = 35.0, db_path: Path 
 
 def search_bank_policies_tool(query: str, category: str | None = None) -> dict[str, Any]:
     return get_knowledge_engine().answer_with_citations(query=query, top_k=3, category=category)
+
+
+ALLOWED_BREAKDOWN_DIMENSIONS = {
+    "segment",
+    "region",
+    "emirate",
+    "banking_preference",
+    "residency_status",
+    "nationality_group",
+    "risk_profile",
+    "churn_risk_tier",
+    "profitability_tier",
+}
+
+
+def get_portfolio_breakdown(
+    dimension: str = "segment",
+    segment_filter: str | None = None,
+    region_filter: str | None = None,
+    banking_pref_filter: str | None = None,
+    rm_id: str | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Safe, allow-listed dimensional aggregation for ad-hoc Copilot KPI & count queries."""
+    dim = dimension if dimension in ALLOWED_BREAKDOWN_DIMENSIONS else "segment"
+    clauses = ["1=1"]
+    params: list[Any] = []
+    if rm_id:
+        clauses.append("rm_id = ?")
+        params.append(rm_id)
+    if segment_filter:
+        clauses.append("LOWER(segment) = LOWER(?)")
+        params.append(segment_filter)
+    if region_filter:
+        clauses.append("LOWER(region) = LOWER(?)")
+        params.append(region_filter)
+    if banking_pref_filter:
+        clauses.append("LOWER(banking_preference) = LOWER(?)")
+        params.append(banking_pref_filter)
+
+    where_sql = " AND ".join(clauses)
+    con = get_connection(read_only=True, db_path=db_path)
+    try:
+        totals = _df_to_records(
+            con.execute(
+                f"""
+                SELECT
+                    COUNT(*) AS customer_count,
+                    ROUND(SUM(trb_aed), 2) AS total_trb_aed,
+                    ROUND(SUM(casa_balance_aed), 2) AS total_casa_aed,
+                    ROUND(SUM(casa_balance_aed - casa_balance_90d_ago_aed), 2) AS casa_90d_delta_aed,
+                    ROUND(SUM(fd_balance_aed), 2) AS total_fd_aed,
+                    ROUND(SUM(total_loan_outstanding_aed), 2) AS total_loans_aed,
+                    ROUND(SUM(est_annual_revenue_aed), 2) AS est_annual_revenue_aed,
+                    ROUND(AVG(product_count), 2) AS avg_products,
+                    ROUND(AVG(cbuae_dbr_pct) * 100.0, 1) AS avg_dbr_pct,
+                    ROUND(AVG(aecb_score), 0) AS avg_aecb_score,
+                    ROUND(SUM(trb_at_risk_aed), 2) AS total_trb_at_risk_aed,
+                    SUM(CASE WHEN churn_risk_tier IN ('Critical', 'High') THEN 1 ELSE 0 END) AS high_risk_cifs
+                FROM gold.v_customer_intelligence
+                WHERE {where_sql}
+                """,
+                params,
+            ).fetchdf()
+        )[0]
+
+        rows = _df_to_records(
+            con.execute(
+                f"""
+                SELECT
+                    {dim} AS group_name,
+                    COUNT(*) AS customer_count,
+                    ROUND(COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0), 1) AS share_pct,
+                    ROUND(SUM(trb_aed) / 1e6, 2) AS trb_m_aed,
+                    ROUND(SUM(casa_balance_aed) / 1e6, 2) AS casa_m_aed,
+                    ROUND(SUM(est_annual_revenue_aed) / 1e6, 2) AS annual_rev_m_aed,
+                    ROUND(SUM(trb_at_risk_aed) / 1e6, 2) AS trb_at_risk_m_aed
+                FROM gold.v_customer_intelligence
+                WHERE {where_sql}
+                GROUP BY {dim}
+                ORDER BY customer_count DESC
+                """,
+                params,
+            ).fetchdf()
+        )
+        return {"dimension": dim, "totals": totals, "breakdown": rows}
+    finally:
+        con.close()
+
+
+ALLOWED_SORT_COLUMNS = {
+    "trb": "trb_aed",
+    "casa": "casa_balance_aed",
+    "fd": "fd_balance_aed",
+    "loan": "total_loan_outstanding_aed",
+    "revenue": "est_annual_revenue_aed",
+    "churn": "churn_probability",
+    "risk": "trb_at_risk_aed",
+    "income": "monthly_income_aed",
+}
+
+
+def get_top_customers(
+    sort_key: str = "trb",
+    limit: int = 5,
+    segment_filter: str | None = None,
+    region_filter: str | None = None,
+    rm_id: str | None = None,
+    db_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Return top-N customers ranked by a vetted banking metric."""
+    order_col = ALLOWED_SORT_COLUMNS.get(sort_key, "trb_aed")
+    clauses = ["1=1"]
+    params: list[Any] = []
+    if rm_id:
+        clauses.append("rm_id = ?")
+        params.append(rm_id)
+    if segment_filter:
+        clauses.append("LOWER(segment) = LOWER(?)")
+        params.append(segment_filter)
+    if region_filter:
+        clauses.append("LOWER(region) = LOWER(?)")
+        params.append(region_filter)
+    params.append(min(max(limit, 1), 20))
+
+    con = get_connection(read_only=True, db_path=db_path)
+    try:
+        df = con.execute(
+            f"""
+            SELECT
+                cif_id, full_name, segment, region, banking_preference, rm_name,
+                trb_aed, casa_balance_aed, fd_balance_aed, total_loan_outstanding_aed,
+                est_annual_revenue_aed, churn_probability, churn_risk_tier,
+                trb_at_risk_aed, churn_driver_1
+            FROM gold.v_customer_intelligence
+            WHERE {' AND '.join(clauses)}
+            ORDER BY {order_col} DESC
+            LIMIT ?
+            """,
+            params,
+        ).fetchdf()
+        return _df_to_records(df)
+    finally:
+        con.close()
