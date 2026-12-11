@@ -279,20 +279,41 @@ class HybridKnowledgeEngine:
             if i == 0 or h.bm25_score >= 0.80 or h.semantic_score >= 0.32
         ]
 
-        # Build clean, auditable, citation-tagged response
-        lines = ["Based on Emirates Horizon Bank's approved policies and CBUAE guidelines:"]
+        # Build clean, auditable, citation-tagged response with proper structured bullets
+        key_points: list[dict[str, Any]] = []
+        lines: list[str] = []
         for h in strong_hits:
-            # Extract most informative bullet lines from the section
             sec_lines = [ln.strip() for ln in h.chunk.content.splitlines() if ln.strip()]
-            excerpt = " ".join(sec_lines[:3])
-            if len(excerpt) > 360:
-                excerpt = excerpt[:357].rsplit(" ", 1)[0] + "..."
-            lines.append(f"- **{h.chunk.section}** {h.chunk.citation_tag}: {excerpt}")
+            cleaned_bullets: list[str] = []
+            for ln in sec_lines:
+                if ln.startswith("- "):
+                    cleaned_bullets.append(ln[2:].strip())
+                elif re.match(r"^\d+\.\s+", ln):
+                    cleaned_bullets.append(re.sub(r"^\d+\.\s+", "", ln).strip())
+                else:
+                    cleaned_bullets.append(ln)
+            top_bullets = cleaned_bullets[:4]
+            key_points.append(
+                {
+                    "doc_id": h.chunk.doc_id,
+                    "title": h.chunk.title,
+                    "section": h.chunk.section,
+                    "category": h.chunk.category,
+                    "effective_date": h.chunk.effective_date,
+                    "citation_tag": h.chunk.citation_tag,
+                    "bullets": top_bullets,
+                }
+            )
+            lines.append(f"### {h.chunk.section} {h.chunk.citation_tag}")
+            for b in top_bullets:
+                lines.append(f"- {b}")
+            lines.append("")
 
         return {
             "query": query,
             "grounded": True,
-            "answer": "\n".join(lines),
+            "answer": "\n".join(lines).strip(),
+            "key_points": key_points,
             "citations": [h.to_dict() for h in strong_hits],
         }
 

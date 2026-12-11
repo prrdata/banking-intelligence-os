@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Wrench, BookOpen, Clock, Trash2, Maximize2, Minimize2 } from 'lucide-react';
 import type { CopilotHighlight, CopilotResponse, CopilotTable } from '../api';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface CopilotPanelProps {
   title: string;
@@ -14,58 +15,6 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   meta?: CopilotResponse;
-}
-
-function renderInline(line: string) {
-  const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={i} className="font-semibold text-[#0F2942]">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-      return (
-        <em key={i} className="italic text-slate-600">
-          {part.slice(1, -1)}
-        </em>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
-}
-
-function FormattedProse({ text }: { text: string }) {
-  const lines = text.split('\n');
-  return (
-    <div className="space-y-2 text-[13.5px] leading-[1.6] text-slate-700">
-      {lines.map((rawLine, idx) => {
-        const line = rawLine.trimEnd();
-        if (!line.trim()) return null;
-        if (line.startsWith('### ')) {
-          return (
-            <h4
-              key={idx}
-              className="text-[14px] font-semibold text-[#0F2942] tracking-[-0.01em] pt-1 first:pt-0"
-            >
-              {line.slice(4)}
-            </h4>
-          );
-        }
-        if (line.trimStart().startsWith('- ')) {
-          return (
-            <div key={idx} className="flex items-start gap-2 pl-0.5">
-              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#0D7C66] shrink-0" />
-              <div className="flex-1">{renderInline(line.trimStart().slice(2))}</div>
-            </div>
-          );
-        }
-        return <p key={idx}>{renderInline(line)}</p>;
-      })}
-    </div>
-  );
 }
 
 function HighlightStrip({ highlights }: { highlights: CopilotHighlight[] }) {
@@ -243,7 +192,7 @@ export function CopilotPanel({
                 {m.meta?.highlights && m.meta.highlights.length > 0 && (
                   <HighlightStrip highlights={m.meta.highlights} />
                 )}
-                <FormattedProse text={m.text} />
+                <MarkdownRenderer text={m.text} />
                 {m.meta?.tables &&
                   m.meta.tables.map((tbl, tIdx) => <ResultTable key={tIdx} table={tbl} />)}
                 {m.meta && (

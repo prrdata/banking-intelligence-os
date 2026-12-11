@@ -2,8 +2,17 @@
 
 @layer base {
   html,
-  body {
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  svg text {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Calibri", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  html,
+  body {
     background-color: #f6f8fb;
     color: #0f2942;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";

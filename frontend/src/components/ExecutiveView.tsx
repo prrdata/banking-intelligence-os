@@ -154,7 +154,7 @@ export function ExecutiveView() {
                   <BarChart data={declineRows} layout="vertical" margin={{ top: 0, right: 14, left: 6, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F7" horizontal={false} />
                     <XAxis type="number" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" width={128} tick={{ fill: '#334155', fontSize: 11.5 }} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" width={145} tick={{ fill: '#334155', fontSize: 11.5 }} axisLine={false} tickLine={false} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',

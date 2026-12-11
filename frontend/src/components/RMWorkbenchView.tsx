@@ -115,7 +115,7 @@ export function RMWorkbenchView() {
                       <td className="px-3 py-3 num">
                         <div className="font-semibold text-[#0F2942]">{fmtAed(c.trb_aed, true)}</div>
                         <div className={`text-[11.5px] ${c.casa_delta_90d_pct < 0 ? 'text-[#BE123C]' : 'text-[#0D7C66]'}`}>
-                          CASA {(c.casa_delta_90d_pct * 100).toFixed(0)}%
+                          CASA {c.casa_delta_90d_pct >= 0 ? '+' : ''}{(c.casa_delta_90d_pct * 100).toFixed(1)}%
                         </div>
                       </td>
                       <td className="px-3 py-3">
@@ -128,7 +128,7 @@ export function RMWorkbenchView() {
                                 : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {(c.churn_probability * 100).toFixed(0)}% · {c.churn_risk_tier}
+                          {(c.churn_probability * 100).toFixed(1)}% · {c.churn_risk_tier}
                         </span>
                         <div className="text-[11px] text-slate-400 mt-0.5">{c.churn_urgency_window}</div>
                       </td>
@@ -176,7 +176,7 @@ export function RMWorkbenchView() {
                   <div className="text-[13px] text-[#1D4ED8] font-medium mt-1">{o.recommended_product}</div>
                   <div className="text-[12px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">{o.offer_rationale}</div>
                   <div className="text-[11.5px] text-slate-400 mt-2 flex justify-between num">
-                    <span>Propensity {(o.propensity_score * 100).toFixed(0)}%</span>
+                    <span>Propensity {(o.propensity_score * 100).toFixed(1)}%</span>
                     <span>Exp Rev {fmtAed(o.expected_revenue_aed)}</span>
                   </div>
                 </div>
